@@ -65,8 +65,8 @@ button:disabled{opacity:.38;cursor:not-allowed}
   <div class="control"><label><span>Gerakan kamera</span><b id="cameraText">35%</b></label><input id="camera" type="range" min="0" max="100" value="35"></div>
   <div class="control"><label><span>Glow / bokeh partikel</span><b id="dofText">65%</b></label><input id="dof" type="range" min="0" max="100" value="65"></div>
   <div class="status" id="status">Menunggu dua foto sumber.</div><div class="bar"><span id="progress"></span></div>
-  <div class="note"><b>Urutan adegan:</b> partikel debu berkumpul menjadi bunga → bunga terurai menjadi debu → debu membentuk wajah. Gunakan foto bunga satu kuntum dengan kelopak jelas dan foto wajah close-up, tajam, menghadap kamera. Foto dengan latar sederhana akan menghasilkan siluet partikel yang lebih bersih.</div>
-  <div class="note"><b>Peningkatan build 002:</b> pengambilan sampel gambar merata (stratified sampling), warna lebih terjaga, partikel lembut dengan shader glow, dan gerakan kamera lebih terkendali. Foto tetap menjadi sumber visual, bukan hasil rekonstruksi AI.</div>
+  <div class="note"><b>Urutan adegan:</b> partikel debu berkumpul menjadi bunga → bunga terurai menjadi debu → debu membentuk wajah. Gunakan foto bunga satu kuntum dan wajah close-up yang tajam. Untuk hasil paling bersih, unggah PNG transparan (background sudah dihapus); transparansi PNG kini dipertahankan sehingga partikel mengikuti siluet subjek, bukan membentuk kotak.</div>
+  <div class="note"><b>Peningkatan build 003:</b> seluruh bunga dipertahankan tanpa crop, kanal transparansi PNG diteruskan ke partikel, siluet subjek transparan lebih bersih, sampling gambar merata, shader glow, dan kamera terkendali. Foto tetap menjadi sumber visual, bukan hasil rekonstruksi AI.</div>
   <div class="note">Batas teknis: AI koreksi wajah, penghapusan latar otomatis, bunga 3D fotogrametri, dan depth-of-field optik belum terintegrasi. Efek glow bukan blur lensa sungguhan. Target 60 FPS bergantung GPU, browser, dan jumlah partikel.</div>
   <div class="foot">Single-file HTML · Three.js WebGL · Manual playback only</div>
  </aside>
@@ -76,16 +76,19 @@ button:disabled{opacity:.38;cursor:not-allowed}
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const $=s=>document.querySelector(s),stage=$('#stage');
 let renderer,scene,camera,cloud,geo,mat,flowerImg=null,faceImg=null;
-let flowerPos,facePos,flowerCol,faceCol,dustPos,dustCol,seedAttr;
+let flowerPos,facePos,flowerCol,faceCol,flowerAlpha,faceAlpha,dustPos,dustCol,dustAlpha,seedAttr;
 let N=12000,duration=12,playing=false,started=0,raf=0,lastTime=0;
 const vertexShader=`
 attribute float aSeed;
 varying vec3 vColor;
 varying float vSeed;
+attribute float aOpacity;
+varying float vOpacity;
 uniform float uPointSize;
 void main(){
  vColor=color;
  vSeed=aSeed;
+ vOpacity=aOpacity;
  vec4 mv=modelViewMatrix*vec4(position,1.0);
  float perspective=280.0/max(1.0,-mv.z);
  gl_PointSize=clamp(uPointSize*perspective,1.0,15.0);
@@ -94,6 +97,7 @@ void main(){
 const fragmentShader=`
 varying vec3 vColor;
 varying float vSeed;
+varying float vOpacity;
 uniform float uGlow;
 void main(){
  vec2 q=gl_PointCoord-vec2(0.5);
@@ -103,7 +107,7 @@ void main(){
  float halo=exp(-r*r*24.0)*uGlow;
  float alpha=max(core,halo*0.72);
  vec3 col=vColor*(0.82+0.18*sin(vSeed*6.283));
- gl_FragColor=vec4(col*(1.0+halo*0.65),alpha*0.96);
+ gl_FragColor=vec4(col*(1.0+halo*0.65),alpha*0.96*vOpacity);
 }`;
 function setStatus(s){$('#status').textContent=s}
 function init(){
@@ -152,11 +156,18 @@ function sample(img,n,kind){
  const w=kind==='face'?240:280,h=kind==='face'?320:280;c.width=w;c.height=h;
  const target=w/h,ratio=img.naturalWidth/img.naturalHeight;
  let sx=0,sy=0,sw=img.naturalWidth,sh=img.naturalHeight;
- if(ratio>target){sw=img.naturalHeight*target;sx=(img.naturalWidth-sw)/2}
- else{sh=img.naturalWidth/target;sy=(img.naturalHeight-sh)/2}
- ctx.drawImage(img,sx,sy,sw,sh,0,0,w,h);
+ if(kind==='flower'){
+  // Contain the entire flower: never crop petals at the canvas edges.
+  const fit=Math.min(w/img.naturalWidth,h/img.naturalHeight);
+  const dw=img.naturalWidth*fit,dh=img.naturalHeight*fit;
+  ctx.drawImage(img,(w-dw)/2,(h-dh)/2,dw,dh);
+ }else{
+  if(ratio>target){sw=img.naturalHeight*target;sx=(img.naturalWidth-sw)/2}
+  else{sh=img.naturalWidth/target;sy=(img.naturalHeight-sh)/2}
+  ctx.drawImage(img,sx,sy,sw,sh,0,0,w,h);
+ }
  const data=ctx.getImageData(0,0,w,h).data,points=shuffledGrid(w,h,n);
- const positions=new Float32Array(n*3),colors=new Float32Array(n*3);
+ const positions=new Float32Array(n*3),colors=new Float32Array(n*3),opacities=new Float32Array(n);
  const scaleX=kind==='face'?5.05:5.45,scaleY=kind==='face'?6.75:5.45;
  for(let i=0;i<n;i++){
   const x=points[i][0],y=points[i][1],ix=Math.min(w-1,Math.max(0,x|0)),iy=Math.min(h-1,Math.max(0,y|0)),p=(iy*w+ix)*4,k=i*3;
@@ -166,8 +177,9 @@ function sample(img,n,kind){
   const lum=(rr+gg+bb)/765;
   positions[k+2]=(lum-.48)*.34+(Math.random()-.5)*.07;
   colors[k]=rr/255;colors[k+1]=gg/255;colors[k+2]=bb/255;
+  opacities[i]=alpha;
  }
- return{positions,colors};
+ return{positions,colors,opacities};
 }
 function makeDust(n){
  const p=new Float32Array(n*3),c=new Float32Array(n*3);
@@ -177,18 +189,22 @@ function makeDust(n){
   const warm=Math.random();
   c[k]=.48+warm*.48;c[k+1]=.42+warm*.38;c[k+2]=.32+warm*.55;
  }
- return{positions:p,colors:c};
+ const a=new Float32Array(n);a.fill(.88);
+ return{positions:p,colors:c,opacities:a};
 }
 function build(){
  if(cloud){scene.remove(cloud);geo.dispose();mat.dispose()}
  const f=sample(flowerImg,N,'flower'),v=sample(faceImg,N,'face'),d=makeDust(N);
- flowerPos=f.positions;flowerCol=f.colors;facePos=v.positions;faceCol=v.colors;dustPos=d.positions;dustCol=d.colors;
+ flowerPos=f.positions;flowerCol=f.colors;flowerAlpha=f.opacities;
+ facePos=v.positions;faceCol=v.colors;faceAlpha=v.opacities;
+ dustPos=d.positions;dustCol=d.colors;dustAlpha=d.opacities;
  const initial=new Float32Array(dustPos),initialC=new Float32Array(dustCol);
  seedAttr=new Float32Array(N);for(let i=0;i<N;i++)seedAttr[i]=Math.random();
  geo=new THREE.BufferGeometry();
  geo.setAttribute('position',new THREE.BufferAttribute(initial,3).setUsage(THREE.DynamicDrawUsage));
  geo.setAttribute('color',new THREE.BufferAttribute(initialC,3));
  geo.setAttribute('aSeed',new THREE.BufferAttribute(seedAttr,1));
+ geo.setAttribute('aOpacity',new THREE.BufferAttribute(new Float32Array(N).fill(.88),1));
  mat=new THREE.ShaderMaterial({
   uniforms:{uPointSize:{value:2.25},uGlow:{value:Number($('#dof').value)/100}},
   vertexShader,fragmentShader,transparent:true,depthWrite:false,vertexColors:true,blending:THREE.AdditiveBlending
@@ -198,30 +214,30 @@ function build(){
 function smooth(a,b,t){const x=Math.max(0,Math.min(1,(t-a)/(b-a)));return x*x*(3-2*x)}
 function mix(a,b,t){return a+(b-a)*t}
 function update(t,elapsed){
- const p=geo.attributes.position.array,c=geo.attributes.color.array;
+ const p=geo.attributes.position.array,c=geo.attributes.color.array,o=geo.attributes.aOpacity.array;
  const formFlower=smooth(0,.22,t),breakFlower=smooth(.48,.72,t),formFace=smooth(.72,1,t);
  for(let i=0;i<N;i++){
-  const k=i*3;let x,y,z,r,g,b;
+  const k=i*3;let x,y,z,r,g,b,alpha;
   if(t<.22){
    x=mix(dustPos[k],flowerPos[k],formFlower);y=mix(dustPos[k+1],flowerPos[k+1],formFlower);z=mix(dustPos[k+2],flowerPos[k+2],formFlower);
-   r=mix(dustCol[k],flowerCol[k],formFlower);g=mix(dustCol[k+1],flowerCol[k+1],formFlower);b=mix(dustCol[k+2],flowerCol[k+2],formFlower);
+   r=mix(dustCol[k],flowerCol[k],formFlower);g=mix(dustCol[k+1],flowerCol[k+1],formFlower);b=mix(dustCol[k+2],flowerCol[k+2],formFlower);alpha=mix(dustAlpha[i],flowerAlpha[i],formFlower);
   }else if(t<.48){
-   x=flowerPos[k];y=flowerPos[k+1];z=flowerPos[k+2];r=flowerCol[k];g=flowerCol[k+1];b=flowerCol[k+2];
+   x=flowerPos[k];y=flowerPos[k+1];z=flowerPos[k+2];r=flowerCol[k];g=flowerCol[k+1];b=flowerCol[k+2];alpha=flowerAlpha[i];
   }else if(t<.72){
    x=mix(flowerPos[k],dustPos[k],breakFlower);y=mix(flowerPos[k+1],dustPos[k+1],breakFlower);z=mix(flowerPos[k+2],dustPos[k+2],breakFlower);
-   r=mix(flowerCol[k],dustCol[k],breakFlower);g=mix(flowerCol[k+1],dustCol[k+1],breakFlower);b=mix(flowerCol[k+2],dustCol[k+2],breakFlower);
+   r=mix(flowerCol[k],dustCol[k],breakFlower);g=mix(flowerCol[k+1],dustCol[k+1],breakFlower);b=mix(flowerCol[k+2],dustCol[k+2],breakFlower);alpha=mix(flowerAlpha[i],dustAlpha[i],breakFlower);
   }else{
    x=mix(dustPos[k],facePos[k],formFace);y=mix(dustPos[k+1],facePos[k+1],formFace);z=mix(dustPos[k+2],facePos[k+2],formFace);
-   r=mix(dustCol[k],faceCol[k],formFace);g=mix(dustCol[k+1],faceCol[k+1],formFace);b=mix(dustCol[k+2],faceCol[k+2],formFace);
+   r=mix(dustCol[k],faceCol[k],formFace);g=mix(dustCol[k+1],faceCol[k+1],formFace);b=mix(dustCol[k+2],faceCol[k+2],formFace);alpha=mix(dustAlpha[i],faceAlpha[i],formFace);
   }
   const burst=(t>.48&&t<.74)?Math.sin(Math.PI*breakFlower):0;
   const drift=burst*.34;
   p[k]=x+Math.sin(seedAttr[i]*71+elapsed*.8)*drift;
   p[k+1]=y+Math.cos(seedAttr[i]*53+elapsed*.65)*drift;
   p[k+2]=z+Math.sin(seedAttr[i]*39+elapsed)*drift*.8;
-  c[k]=r;c[k+1]=g;c[k+2]=b;
+  c[k]=r;c[k+1]=g;c[k+2]=b;o[i]=alpha;
  }
- geo.attributes.position.needsUpdate=true;geo.attributes.color.needsUpdate=true;
+ geo.attributes.position.needsUpdate=true;geo.attributes.color.needsUpdate=true;geo.attributes.aOpacity.needsUpdate=true;
  const cam=Number($('#camera').value)/100;
  const orbit=t*Math.PI*2;
  camera.position.x=Math.sin(orbit)*cam*.55;
