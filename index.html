@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#050609"><title>Super Ultra Particle Portrait</title>
+<style>
+:root{color-scheme:dark;--gold:#d8bd82;--muted:#9295a0}*{box-sizing:border-box}body{margin:0;background:#050609;color:#f4f1e9;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:1080px;margin:auto;padding:16px}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.brand{font-size:11px;letter-spacing:.18em;color:var(--gold);font-weight:800}h1{font-size:clamp(20px,4vw,30px);margin:5px 0}.sub{font-size:12px;color:var(--muted)}.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;align-items:start}.stageWrap{display:flex;justify-content:center;padding:12px;border:1px solid #242630;border-radius:18px;background:radial-gradient(ellipse at 50% 40%,#171820,#06070a 70%)}.stage{position:relative;width:min(100%,440px);aspect-ratio:9/16;overflow:hidden;border-radius:12px;background:#020306;box-shadow:0 18px 70px #000}.stage canvas{width:100%;height:100%;display:block}.overlay{position:absolute;inset:0;padding:14px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;color:#bcb9b1;font-size:9px;letter-spacing:.15em}.overlay div{display:flex;justify-content:space-between}.tag{border:1px solid #4a4850;border-radius:30px;padding:4px 8px;background:#090a0dbb}.idle{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#9698a1;font-size:11px;letter-spacing:.13em;pointer-events:none}.panel{padding:15px;border:1px solid #252832;border-radius:16px;background:#0e1016}.panel h2{font-size:12px;letter-spacing:.12em;margin:0 0 12px}.upload{display:block;padding:13px;border:1px dashed #625943;border-radius:11px;background:#17150f;color:#e0cca0;text-align:center;cursor:pointer;margin-bottom:8px}.upload input{display:none}.file{font-size:10px;color:#989ba5;margin:-3px 0 10px;overflow-wrap:anywhere}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}button{padding:11px 8px;border:1px solid #393c46;border-radius:10px;background:#1a1d26;color:#f4f2ed;font-weight:700;cursor:pointer}button.primary{border:0;background:linear-gradient(135deg,#e0c68f,#997b49);color:#17130b}button:disabled{opacity:.38;cursor:not-allowed}.control{margin-top:15px}.control label{display:flex;justify-content:space-between;margin-bottom:6px;color:#c5c5ca;font-size:11px}.control input{width:100%;accent-color:#d8bd82}.status{font-size:11px;color:#dbc58f;min-height:17px;margin-top:12px}.bar{height:4px;background:#292c35;border-radius:8px;overflow:hidden;margin-top:7px}.bar span{display:block;height:100%;width:0;background:#d8bd82}.note{font-size:10px;color:#9699a3;line-height:1.55;border-top:1px solid #2a2d36;padding-top:12px;margin-top:14px}.foot{color:#717580;font-size:10px;margin-top:12px}@media(max-width:760px){main{padding:11px}.layout{grid-template-columns:1fr}.stageWrap{order:0}.panel{order:1}.stage{width:min(100%,380px)}}
+</style>
+</head>
+<body><main>
+<header class="head"><div><div class="brand">PARTICLE LAB / 001</div><h1>Super Ultra Particle Portrait</h1><div class="sub">A new flower-to-face particle experience · vertical 9:16</div></div><span class="tag">60 FPS TARGET</span></header>
+<div class="layout">
+<section class="stageWrap"><div class="stage" id="stage"><div class="idle" id="idle">PILIH FOTO BUNGA DAN WAJAH<br>ANIMASI TIDAK BERJALAN OTOMATIS</div><div class="overlay"><div><span>FLOWER / DUST / PORTRAIT</span><span class="tag" id="scene">STANDBY</span></div><div><span>CINEMATIC DEPTH</span><span>9:16</span></div></div></div></section>
+<aside class="panel"><h2>01 / IMAGE SOURCES</h2>
+<label class="upload">✿ PILIH FOTO BUNGA REALISTIS<input id="flowerFile" type="file" accept="image/*"></label><div class="file" id="flowerName">Belum ada foto bunga</div>
+<label class="upload">◎ PILIH FOTO WAJAH<input id="faceFile" type="file" accept="image/*"></label><div class="file" id="faceName">Belum ada foto wajah</div>
+<div class="actions"><button class="primary" id="play" disabled>▶ PLAY</button><button id="reset">↺ RESET</button></div>
+<div class="control"><label><span>Jumlah partikel</span><b id="countText">12.000</b></label><input id="count" type="range" min="4000" max="24000" step="1000" value="12000"></div>
+<div class="control"><label><span>Durasi animasi</span><b id="durationText">12 detik</b></label><input id="duration" type="range" min="8" max="24" step="1" value="12"></div>
+<div class="control"><label><span>Gerakan kamera</span><b id="cameraText">65%</b></label><input id="camera" type="range" min="0" max="100" value="65"></div>
+<div class="control"><label><span>Depth / bokeh</span><b id="dofText">85%</b></label><input id="dof" type="range" min="0" max="100" value="85"></div>
+<div class="status" id="status">Menunggu dua foto sumber.</div><div class="bar"><span id="progress"></span></div>
+<div class="note"><b>Alur yang dirancang:</b> debu berkumpul membentuk bunga → bunga pecah menjadi debu → debu menyusun wajah. Foto bunga yang Anda unggah menjadi referensi visual bunga; foto wajah menjadi sumber detail portrait. Gunakan foto bunga satu kuntum dengan detail kelopak jelas dan foto wajah close-up, tajam, menghadap kamera.</div>
+<div class="note">Catatan teknis: ini adalah preview partikel WebGL berbasis foto, bukan AI face-restoration atau pemodelan 3D fotogrametri. Pengoreksian wajah/penghapusan latar berbasis AI dan efek depth-of-field optik penuh belum termasuk build pertama. Target 60 FPS bergantung GPU, browser, dan jumlah partikel perangkat.</div>
+<div class="foot">Single-file HTML · Three.js WebGL · No auto-play</div></aside>
+</div></main>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const $=s=>document.querySelector(s),stage=$('#stage');
+let renderer,scene,camera,cloud,geo,mat,flowerImg=null,faceImg=null,flowerPos,facePos,flowerCol,faceCol,dustPos,dustCol,basePos,baseCol;
+let N=12000,duration=12,playing=false,started=0,raf=0,phase='STANDBY';
+function setStatus(s){$('#status').textContent=s}
+function init(){
+ try{
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.setClearColor(0x020306,1);renderer.outputColorSpace=THREE.SRGBColorSpace;stage.prepend(renderer.domElement);
+ scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x020306,.035);
+ camera=new THREE.PerspectiveCamera(36,stage.clientWidth/stage.clientHeight,.1,80);camera.position.set(0,0,12);
+ const light=new THREE.PointLight(0xffd8a0,25,30);light.position.set(-3,4,6);scene.add(light);
+ const fill=new THREE.PointLight(0x7897d6,14,30);fill.position.set(4,-2,-5);scene.add(fill);
+ renderer.render(scene,camera);
+ addEventListener('resize',resize);
+ }catch(e){setStatus('WebGL tidak tersedia pada browser ini.');console.error(e)}
+}
+function resize(){if(!renderer)return;const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
+function loadImage(file,kind){if(!file)return;const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{if(kind==='flower')flowerImg=img;else faceImg=img;URL.revokeObjectURL(url);$(kind==='flower'?'#flowerName':'#faceName').textContent=file.name;$('#idle').textContent='SUMBER FOTO SIAP\nTEKAN PLAY UNTUK MENJALANKAN';$('#play').disabled=!(flowerImg&&faceImg);setStatus(flowerImg&&faceImg?'Dua foto siap. Preview belum dijalankan.':'Satu foto diterima, pilih foto lainnya.');};img.onerror=()=>setStatus('Foto gagal dibaca. Coba format JPG atau PNG.');img.src=url}
+$('#flowerFile').addEventListener('change',e=>loadImage(e.target.files[0],'flower'));
+$('#faceFile').addEventListener('change',e=>loadImage(e.target.files[0],'face'));
+function sample(img,n,kind){
+ const c=document.createElement('canvas'),ctx=c.getContext('2d',{willReadFrequently:true});const w=kind==='face'?220:260,h=kind==='face'?300:260;c.width=w;c.height=h;
+ const ar=w/h,iar=img.width/img.height;let sx=0,sy=0,sw=img.width,sh=img.height;if(iar>ar){sw=img.height*ar;sx=(img.width-sw)/2}else{sh=img.width/ar;sy=(img.height-sh)/2}
+ ctx.drawImage(img,sx,sy,sw,sh,0,0,w,h);const data=ctx.getImageData(0,0,w,h).data,positions=new Float32Array(n*3),colors=new Float32Array(n*3);
+ let accepted=0,attempt=0;while(accepted<n&&attempt<n*35){attempt++;const x=Math.random()*w|0,y=Math.random()*h|0,p=(y*w+x)*4;const r=data[p],g=data[p+1],b=data[p+2],lum=(r+g+b)/3;if(data[p+3]<30||(kind==='flower'&&lum<5))continue;
+ const i=accepted++,nx=x/w-.5,ny=.5-y/h;positions[i*3]=nx*(kind==='face'?5.15:5.6);positions[i*3+1]=ny*(kind==='face'?7.0:5.6);const depth=(lum/255-.5)*.48+(Math.random()-.5)*.16;positions[i*3+2]=depth;
+ colors[i*3]=r/255;colors[i*3+1]=g/255;colors[i*3+2]=b/255;}
+ for(let i=accepted;i<n;i++){const j=Math.max(0,accepted-1);positions.set(positions.subarray(j*3,j*3+3),i*3);colors.set(colors.subarray(j*3,j*3+3),i*3)}
+ return {positions,colors};
+}
+function makeDust(n){const p=new Float32Array(n*3),c=new Float32Array(n*3);for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,r=1+Math.random()*4.4;p[i*3]=Math.cos(a)*r;p[i*3+1]=Math.sin(a)*r*1.4;p[i*3+2]=(Math.random()-.5)*5;c[i*3]=.72+Math.random()*.28;c[i*3+1]=.55+Math.random()*.35;c[i*3+2]=.3+Math.random()*.55}return {positions:p,colors:c}}
+function build(){
+ if(cloud){scene.remove(cloud);geo.dispose();mat.dispose()}
+ const f=sample(flowerImg,N,'flower'),v=sample(faceImg,N,'face'),d=makeDust(N);flowerPos=f.positions;flowerCol=f.colors;facePos=v.positions;faceCol=v.colors;dustPos=d.positions;dustCol=d.colors;
+ const initial=new Float32Array(N*3),initialC=new Float32Array(N*3);for(let i=0;i<N*3;i++){initial[i]=dustPos[i];initialC[i]=dustCol[i]}
+ geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(initial,3).setUsage(THREE.DynamicDrawUsage));geo.setAttribute('color',new THREE.BufferAttribute(initialC,3).setUsage(THREE.DynamicDrawUsage));
+ mat=new THREE.PointsMaterial({size:.035,vertexColors:true,transparent:true,opacity:.96,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true});
+ cloud=new THREE.Points(geo,mat);scene.add(cloud);
+}
+function smooth(a,b,t){const x=Math.max(0,Math.min(1,(t-a)/(b-a)));return x*x*(3-2*x)}
+function update(t){
+ const p=geo.attributes.position.array,c=geo.attributes.color.array;
+ const a=smooth(0,.22,t),b=smooth(.48,.72,t),d=smooth(.72,1,t);
+ for(let i=0;i<N;i++){const k=i*3;let x,y,z,r,g,bl;
+ if(t<.22){x=mix(dustPos[k],flowerPos[k],a);y=mix(dustPos[k+1],flowerPos[k+1],a);z=mix(dustPos[k+2],flowerPos[k+2],a);r=mix(dustCol[k],flowerCol[k],a);g=mix(dustCol[k+1],flowerCol[k+1],a);bl=mix(dustCol[k+2],flowerCol[k+2],a)}
+ else if(t<.48){x=flowerPos[k];y=flowerPos[k+1];z=flowerPos[k+2];r=flowerCol[k];g=flowerCol[k+1];bl=flowerCol[k+2]}
+ else if(t<.72){x=mix(flowerPos[k],dustPos[k],b);y=mix(flowerPos[k+1],dustPos[k+1],b);z=mix(flowerPos[k+2],dustPos[k+2],b);r=mix(flowerCol[k],dustCol[k],b);g=mix(flowerCol[k+1],dustCol[k+1],b);bl=mix(flowerCol[k+2],dustCol[k+2],b)}
+ else{x=mix(dustPos[k],facePos[k],d);y=mix(dustPos[k+1],facePos[k+1],d);z=mix(dustPos[k+2],facePos[k+2],d);r=mix(dustCol[k],faceCol[k],d);g=mix(dustCol[k+1],faceCol[k+1],d);bl=mix(dustCol[k+2],faceCol[k+2],d)}
+ const scatter=(t>.48&&t<.74)?Math.sin(Math.PI*b)*.28:0;
+ p[k]=x+(Math.sin(i*12.989)*scatter);p[k+1]=y+(Math.cos(i*7.77)*scatter);p[k+2]=z+(Math.sin(i*3.1)*scatter);
+ c[k]=r;c[k+1]=g;c[k+2]=bl;}
+ geo.attributes.position.needsUpdate=true;geo.attributes.color.needsUpdate=true;
+ const cam=Number($('#camera').value)/100;camera.position.x=Math.sin(t*Math.PI*2)*cam*.65;camera.position.y=Math.cos(t*Math.PI*2)*cam*.18;camera.position.z=12-cam*.55*Math.sin(t*Math.PI);camera.lookAt(0,0,0);
+ cloud.rotation.y=Math.sin(t*Math.PI*2)*cam*.12;
+ const dof=Number($('#dof').value)/100;mat.size=.018+dof*.035;
+ renderer.render(scene,camera);
+}
+function stop(){playing=false;renderer.setAnimationLoop(null);$('#play').disabled=false;$('#play').textContent='↻ PLAY LAGI';}
+function animate(now){if(!playing)return;const elapsed=(now-started)/1000,t=Math.min(1,elapsed/duration);update(t);$('#progress').style.width=(t*100)+'%';let label=t<.22?'DUST → FLOWER':t<.48?'FLOWER REVEAL':t<.72?'FLOWER → DUST':'DUST → PORTRAIT';$('#scene').textContent=label;setStatus(label+' · '+Math.round(t*100)+'%');if(t>=1){stop();$('#scene').textContent='PORTRAIT COMPLETE';setStatus('Preview selesai. Tekan PLAY LAGI untuk mengulang.');return}raf=requestAnimationFrame(animate)}
+$('#play').addEventListener('click',()=>{if(!flowerImg||!faceImg)return;try{N=Number($('#count').value);duration=Number($('#duration').value);build();playing=true;started=performance.now();$('#play').disabled=true;$('#play').textContent='RUNNING…';$('#idle').style.display='none';$('#progress').style.width='0%';animate(started)}catch(e){console.error(e);setStatus('Gagal menyiapkan partikel: '+e.message);playing=false;$('#play').disabled=false}});
+$('#reset').addEventListener('click',()=>{playing=false;if(renderer)renderer.setAnimationLoop(null);cancelAnimationFrame(raf);$('#progress').style.width='0%';$('#scene').textContent='STANDBY';$('#idle').style.display='grid';$('#idle').innerHTML='PILIH FOTO BUNGA DAN WAJAH<br>ANIMASI TIDAK BERJALAN OTOMATIS';$('#play').disabled=!(flowerImg&&faceImg);$('#play').textContent='▶ PLAY';setStatus(flowerImg&&faceImg?'Sumber foto siap. Preview di-reset.':'Menunggu dua foto sumber.');if(renderer)renderer.render(scene,camera)});
+$('#count').addEventListener('input',e=>$('#countText').textContent=Number(e.target.value).toLocaleString('id-ID'));
+$('#duration').addEventListener('input',e=>$('#durationText').textContent=e.target.value+' detik');
+$('#camera').addEventListener('input',e=>$('#cameraText').textContent=e.target.value+'%');
+$('#dof').addEventListener('input',e=>$('#dofText').textContent=e.target.value+'%');
+init();
+</script></body></html>
